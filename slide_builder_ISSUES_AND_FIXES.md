@@ -7,6 +7,158 @@
 1. **Template Slide Removal** - Working correctly (3 slides instead of 9)
 2. **File Corruption** - PowerPoint files now open without requiring repair
 
+### 🆕 NEW APPROACH: Template-Aware LLM Integration
+**Date**: 2025-01-11 14:32:00
+
+**Problem**: LLM generates content without awareness of template constraints, leading to:
+- Layout choices that don't work with template design
+- Content positioning issues (centered vs left-aligned)
+- Design conflicts with blue sidebar
+- Inconsistent styling across slides
+
+**Solution**: Create template-aware prompt system that provides LLM with:
+1. **Template Context Generator** (`prompt/template_context_generator.py`)
+   - Analyzes template design elements
+   - Extracts available layouts
+   - Generates positioning rules
+   - Identifies constraints and color schemes
+
+2. **LLM Prompt Builder** (`prompt/llm_prompt_builder.py`)
+   - Enhances prompts with template context
+   - Includes positioning rules for LLM
+   - Provides layout suggestions per slide
+   - Ensures content works with template design
+
+3. **Template-Aware Prompts** (`prompt/prompts/template_aware_prompts.py`)
+   - Template-specific prompt templates
+   - Technical, executive, marketing variants
+   - Validation and refinement prompts
+
+**Architecture**:
+```
+User Text → Template Context Generator → LLM Prompt Builder → Enhanced Prompt → LLM → JSON → SlideBuilder
+```
+
+**Key Features**:
+- LLM gets template constraints upfront
+- Positioning rules prevent centered layouts
+- Design element awareness (blue sidebar)
+- Layout validation and logging
+- Template-specific content guidelines
+
+**New Package Structure**:
+```
+PowerSlideGPT/
+├── prompt/                          # New package for LLM prompts
+│   ├── __init__.py
+│   ├── template_context_generator.py
+│   ├── llm_prompt_builder.py
+│   └── prompts/
+│       ├── __init__.py
+│       ├── generation_prompts.py
+│       └── template_aware_prompts.py
+├── pipe/                            # Existing pipeline (keep as is)
+├── tests/                           # Existing tests (keep as is)
+├── test_new/                        # New test folder for new features
+│   ├── __init__.py
+│   ├── test_template_context.py
+│   ├── test_llm_prompts.py
+│   └── test_integration.py
+└── ...
+```
+
+**Implementation Status**:
+- ✅ Created new package structure
+- ✅ Template Context Generator for technical template
+- ✅ LLM Prompt Builder with template awareness
+- ✅ Template-aware prompts (technical, executive, marketing)
+- ✅ Test framework for new features
+- ❌ Integration with existing pipeline (pending)
+- ❌ Validation logging in SlideBuilder (pending)
+
+### 🆕 NEW PIPE PACKAGE DESIGN (2025-01-11 15:45:00)
+
+**Problem**: File creation issues with null bytes and encoding problems preventing proper implementation of template-aware functionality.
+
+**Solution**: Complete new pipe package (`pipe_new/`) that is independent of existing code, only integrating with `app.py` and `LLMInterface`.
+
+**New Package Architecture**:
+```
+pipe_new/
+├── __init__.py
+├── core/
+│   ├── __init__.py
+│   ├── template_aware_generator.py    # Main orchestrator
+│   └── presentation_builder.py        # Builds final presentation
+├── template/
+│   ├── __init__.py
+│   └── context_generator.py           # Analyzes templates
+├── llm/
+│   ├── __init__.py
+│   ├── enhanced_prompt_builder.py     # Builds template-aware prompts
+│   └── template_aware_llm.py          # LLM with template context
+└── validation/
+    ├── __init__.py
+    ├── layout_validator.py            # Validates layout choices
+    └── content_validator.py           # Validates content positioning
+```
+
+**Key Classes**:
+
+1. **TemplateAwareGenerator** (Main Orchestrator)
+   - Coordinates entire template-aware generation process
+   - Integrates with existing LLMInterface for Ollama connection
+   - Manages template context, prompt building, content generation, validation
+
+2. **TemplateContextGenerator**
+   - Analyzes PowerPoint templates to extract design elements
+   - Generates positioning rules and constraints
+   - Provides template awareness to LLM
+
+3. **EnhancedPromptBuilder**
+   - Builds prompts with template context
+   - Includes positioning rules and design constraints
+   - Ensures LLM generates content compatible with template
+
+4. **TemplateAwareLLM**
+   - Connects with existing OllamaConnector
+   - Generates content with template awareness
+   - Includes fallback mock implementation for testing
+
+5. **LayoutValidator**
+   - Validates layout choices against template constraints
+   - Prevents centered layouts when left-alignment needed
+   - Logs validation results for debugging
+
+6. **PresentationBuilder**
+   - Builds final presentations with template design elements
+   - Copies blue sidebar and other design elements
+   - Applies template-aware positioning
+
+**Integration Points**:
+- **app.py**: New UI integration point for template-aware generation
+- **LLMInterface**: Uses existing OllamaConnector for LLM communication
+- **No modification** of existing pipe/ directory
+
+**Data Flow**:
+```
+User Input → TemplateAwareGenerator → TemplateContextGenerator → EnhancedPromptBuilder → TemplateAwareLLM → LayoutValidator → PresentationBuilder → Final Presentation
+```
+
+**Benefits**:
+- Complete separation from existing code
+- Template-aware content generation
+- Proper design element preservation
+- Layout validation and constraint enforcement
+- Easy integration with existing UI and LLM interface
+
+**Current Status**:
+- ✅ Package structure designed and documented
+- ✅ All class interfaces defined
+- ❌ File creation issues preventing implementation
+- ❌ Null byte encoding problems
+- ❌ Integration testing pending
+
 ### ❌ CRITICAL REMAINING Issues
 
 ## Issue #1: Missing Slide Titles (CRITICAL)
