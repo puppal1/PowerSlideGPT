@@ -79,22 +79,54 @@ def call_vision_model(image_path, model_name):
         return "Image analysis failed.", "Image analysis failed."
 
 @st.cache_data
-def call_text_model(ocr_text, description_text, model_name, is_reasoning_model=False):
+def call_text_model(ocr_text=None, description_text=None, model_name=None, is_reasoning_model=False, custom_prompt=None, system_prompt=None):
     """
-    Makes a call to the selected text model to refine the combined text from all images.
+    Makes a call to the selected text model for content refinement or custom text generation.
+    
+    Args:
+        ocr_text: OCR text from images (for content refinement)
+        description_text: Image descriptions (for content refinement)
+        model_name: Name of the model to use
+        is_reasoning_model: Whether to use reasoning model prompts
+        custom_prompt: Custom prompt for non-refinement tasks
+        system_prompt: Custom system prompt for non-refinement tasks
+    
+    Returns:
+        The LLM response content
     """
-    logger.info(f"Calling text model '{model_name}' for content refinement.")
-    try:
-        system_prompt, user_prompt = make_refine_prompt(ocr_text, description_text, is_reasoning_model)
-        response = ollama.chat(
-            model=model_name,
-            messages=[
-                {'role': 'system', 'content': system_prompt},
-                {'role': 'user', 'content': user_prompt}
-            ]
-        )
-        return "- " + response['message']['content']
-    except Exception as e:
-        logger.error(f"Error during text model call: {e}")
-        st.error(f"Error refining content: {e}")
-        return "Content refinement failed."
+    if custom_prompt:
+        # Custom text generation (e.g., template-aware generation)
+        logger.info(f"Calling text model '{model_name}' for custom text generation.")
+        try:
+            messages = []
+            if system_prompt:
+                messages.append({'role': 'system', 'content': system_prompt})
+            messages.append({'role': 'user', 'content': custom_prompt})
+            
+            response = ollama.chat(
+                model=model_name,
+                messages=messages
+            )
+            return response['message']['content']
+        except Exception as e:
+            logger.error(f"Error during custom text model call: {e}")
+            st.error(f"Error calling LLM: {e}")
+            return "LLM call failed."
+    else:
+        # Original content refinement functionality
+        logger.info(f"Calling text model '{model_name}' for content refinement.")
+        try:
+            system_prompt, user_prompt = make_refine_prompt(ocr_text, description_text, is_reasoning_model)
+            response = ollama.chat(
+                model=model_name,
+                messages=[
+                    {'role': 'system', 'content': system_prompt},
+                    {'role': 'user', 'content': user_prompt}
+                ]
+            )
+            return "- " + response['message']['content']
+        except Exception as e:
+            logger.error(f"Error during text model call: {e}")
+            st.error(f"Error refining content: {e}")
+            return "Content refinement failed."
+
